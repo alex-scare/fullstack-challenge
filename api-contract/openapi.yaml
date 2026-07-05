@@ -1,0 +1,357 @@
+openapi: 3.0.3
+info:
+  title: Challenge API
+  version: 0.1.0
+servers:
+  - url: http://localhost:8000
+tags:
+  - name: health
+  - name: admin
+  - name: stores
+  - name: recommendations
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      operationId: getHealth
+      responses:
+        "200":
+          description: Process liveness.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /readyz:
+    get:
+      tags: [health]
+      operationId: getReadiness
+      responses:
+        "200":
+          description: Database is ready.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadinessResponse"
+        "503":
+          description: Database is not ready.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadinessResponse"
+  /v1/admin/ingestions/csv:
+    post:
+      tags: [admin]
+      operationId: ingestCsv
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: string
+                  format: binary
+                orderable_items:
+                  type: string
+                  format: binary
+                inventory:
+                  type: string
+                  format: binary
+                order_recommendations:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: CSV ingestion count summary.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestionResponse"
+        "400":
+          description: Invalid upload request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Token is not allowed to ingest data.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/stores:
+    get:
+      tags: [stores]
+      operationId: listStores
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Stores visible to the current principal.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreListResponse"
+        "401":
+          description: Missing or invalid token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/stores/{store_id}/recommendation-categories:
+    get:
+      tags: [recommendations]
+      operationId: listRecommendationCategories
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/StoreId"
+        - $ref: "#/components/parameters/OrderingDay"
+      responses:
+        "200":
+          description: Category options for a store and ordering day.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryListResponse"
+        "401":
+          description: Missing or invalid token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Store is not visible to the current principal.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/stores/{store_id}/recommendations:
+    get:
+      tags: [recommendations]
+      operationId: listRecommendations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/StoreId"
+        - $ref: "#/components/parameters/OrderingDay"
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: item_number
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: is_bio
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: inventory_quantity_min
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: inventory_quantity_max
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: recommended_quantity_min
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: recommended_quantity_max
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: delivery_day
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Paginated recommendation rows.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationPage"
+        "401":
+          description: Missing or invalid token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Store is not visible to the current principal.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    StoreId:
+      name: store_id
+      in: path
+      required: true
+      schema:
+        type: string
+    OrderingDay:
+      name: ordering_day
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    ReadinessResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+    ErrorResponse:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
+    IngestionResponse:
+      type: object
+      required: [entities]
+      properties:
+        entities:
+          type: array
+          items:
+            $ref: "#/components/schemas/EntityIngestionResult"
+    EntityIngestionResult:
+      type: object
+      required:
+        - entity
+        - processed_rows
+        - failed_rows
+        - duplicate_rows
+        - warning_rows
+      properties:
+        entity:
+          type: string
+          enum: [items, orderable_items, inventory, order_recommendations]
+        processed_rows:
+          type: integer
+        failed_rows:
+          type: integer
+        duplicate_rows:
+          type: integer
+        warning_rows:
+          type: integer
+    StoreListResponse:
+      type: object
+      required: [stores]
+      properties:
+        stores:
+          type: array
+          items:
+            $ref: "#/components/schemas/Store"
+    Store:
+      type: object
+      required: [store_id]
+      properties:
+        store_id:
+          type: string
+    CategoryListResponse:
+      type: object
+      required: [categories]
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryOption"
+    CategoryOption:
+      type: object
+      required: [category]
+      properties:
+        category:
+          type: string
+    RecommendationPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecommendationRow"
+        next_page_token:
+          type: string
+          nullable: true
+    RecommendationRow:
+      type: object
+      required:
+        - item_number
+        - name
+        - category
+        - is_bio
+        - inventory_quantity
+        - recommended_quantity
+        - delivery_day
+      properties:
+        item_number:
+          type: integer
+        name:
+          type: string
+        category:
+          type: string
+        is_bio:
+          type: boolean
+        inventory_quantity:
+          type: number
+        recommended_quantity:
+          type: integer
+        delivery_day:
+          type: string
+          format: date

@@ -1,0 +1,15 @@
+.venv/
+.fvm/
+node_modules/
+/.openapi-generator/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.sqlite3
+*.db
+var/
+*/.fvm

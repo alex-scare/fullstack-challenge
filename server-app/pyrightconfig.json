@@ -1,0 +1,8 @@
+{
+  "include": ["app", "tests"],
+  "exclude": [".venv"],
+  "extraPaths": ["."],
+  "venvPath": ".",
+  "venv": ".venv",
+  "typeCheckingMode": "standard"
+}
