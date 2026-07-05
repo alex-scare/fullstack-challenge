@@ -211,6 +211,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RecommendationPage"
+        "400":
+          description: Invalid pagination or query request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "401":
           description: Missing or invalid token.
           content:

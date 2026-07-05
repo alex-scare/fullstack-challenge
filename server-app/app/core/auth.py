@@ -25,3 +25,13 @@ def principal_from_token(token: str) -> Principal | None:
             return Principal(role="store", store_ids=(store_id,))
 
     return None
+
+
+def normalize_store_id(store_id: str) -> str:
+    return store_id.strip().lower()
+
+
+def can_access_store(principal: Principal, store_id: str) -> bool:
+    if principal.role == "admin":
+        return True
+    return normalize_store_id(store_id) in principal.store_ids

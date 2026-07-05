@@ -5,6 +5,7 @@ from fastapi import FastAPI
 
 from app.api.health import router as health_router
 from app.api.ingestion import router as ingestion_router
+from app.api.recommendations import router as recommendations_router
 from app.api.stores import router as stores_router
 from app.core.config import get_settings
 from app.core.exceptions import install_exception_handlers
@@ -34,6 +35,7 @@ def create_app() -> FastAPI:
     install_exception_handlers(app)
     app.include_router(health_router)
     app.include_router(ingestion_router)
+    app.include_router(recommendations_router)
     app.include_router(stores_router)
 
     return app
