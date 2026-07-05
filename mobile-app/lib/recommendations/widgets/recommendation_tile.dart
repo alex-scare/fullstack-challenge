@@ -10,123 +10,228 @@ class RecommendationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
+    final action = _recommendationAction(colorScheme, row.recommendedQuantity);
 
     return Card(
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    row.name,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleMedium,
-                  ),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: colorScheme.outlineVariant),
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: action.accentColor, width: 4)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      row.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      row.category,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (row.isBio)
+                          _MetadataItem(
+                            icon: Icons.eco,
+                            text: 'Bio',
+                            color: Colors.green.shade700,
+                            semanticLabel: 'Bio product',
+                          ),
+                        _MetadataItem(
+                          icon: Icons.inventory_2_outlined,
+                          text:
+                              'Stock ${_formatQuantity(row.inventoryQuantity)}',
+                          color: colorScheme.onSurfaceVariant,
+                          semanticLabel:
+                              'Current inventory ${_formatQuantity(row.inventoryQuantity)}',
+                        ),
+                        _MetadataItem(
+                          icon: Icons.local_shipping_outlined,
+                          text: 'Arrives ${_formatShortDate(row.deliveryDay)}',
+                          color: colorScheme.onSurfaceVariant,
+                          semanticLabel:
+                              'Delivery day ${_formatReadableDate(row.deliveryDay)}',
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                if (row.isBio) ...[
-                  const SizedBox(width: 6),
-                  Icon(Icons.eco, size: 18, color: Colors.green.shade700),
-                ],
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              '${row.category} · #${row.itemNumber}',
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall,
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _RecommendationMetric(
-                    label: 'Recommended',
-                    value: row.recommendedQuantity.toString(),
-                    icon: Icons.add_shopping_cart_outlined,
-                    color: colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _RecommendationMetric(
-                    label: 'Current inventory',
-                    value: _formatQuantity(row.inventoryQuantity),
-                    icon: Icons.inventory_2_outlined,
-                    color: colorScheme.secondary,
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(width: 12),
+              _ActionBadge(action: action),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _RecommendationMetric extends StatelessWidget {
-  const _RecommendationMetric({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
+class _ActionBadge extends StatelessWidget {
+  const _ActionBadge({required this.action});
 
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
+  final _RecommendationAction action;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.labelSmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Icon(icon, size: 18, color: color),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+    return Semantics(
+      label: action.semanticLabel,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: action.backgroundColor,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(action.icon, size: 18, color: action.foregroundColor),
+              const SizedBox(width: 6),
+              Text(
+                action.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelLarge?.copyWith(
+                  color: action.foregroundColor,
+                  fontWeight: FontWeight.w700,
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _MetadataItem extends StatelessWidget {
+  const _MetadataItem({
+    required this.icon,
+    required this.text,
+    required this.color,
+    required this.semanticLabel,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color color;
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Semantics(
+      label: semanticLabel,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall?.copyWith(color: color),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecommendationAction {
+  const _RecommendationAction({
+    required this.label,
+    required this.semanticLabel,
+    required this.icon,
+    required this.accentColor,
+    required this.backgroundColor,
+    required this.foregroundColor,
+  });
+
+  final String label;
+  final String semanticLabel;
+  final IconData icon;
+  final Color accentColor;
+  final Color backgroundColor;
+  final Color foregroundColor;
+}
+
+_RecommendationAction _recommendationAction(
+  ColorScheme colorScheme,
+  int quantity,
+) {
+  if (quantity > 0) {
+    final formattedQuantity = _formatQuantity(quantity);
+    return _RecommendationAction(
+      label: 'Order $formattedQuantity',
+      semanticLabel: 'Order $formattedQuantity units',
+      icon: Icons.add_shopping_cart_outlined,
+      accentColor: colorScheme.primary,
+      backgroundColor: colorScheme.primaryContainer,
+      foregroundColor: colorScheme.onPrimaryContainer,
+    );
+  }
+
+  if (quantity < 0) {
+    final formattedQuantity = _formatQuantity(quantity.abs());
+    return _RecommendationAction(
+      label: 'Surplus $formattedQuantity',
+      semanticLabel: '$formattedQuantity units over target',
+      icon: Icons.remove_circle_outline,
+      accentColor: colorScheme.tertiary,
+      backgroundColor: colorScheme.tertiaryContainer,
+      foregroundColor: colorScheme.onTertiaryContainer,
+    );
+  }
+
+  return _RecommendationAction(
+    label: 'No order',
+    semanticLabel: 'No order recommended',
+    icon: Icons.check_circle_outline,
+    accentColor: colorScheme.outline,
+    backgroundColor: colorScheme.surfaceContainerHighest,
+    foregroundColor: colorScheme.onSurfaceVariant,
+  );
+}
+
+String _formatShortDate(DateTime value) {
+  final utc = value.toUtc();
+  return '${_monthNames[utc.month - 1]} ${utc.day}';
+}
+
+String _formatReadableDate(DateTime value) {
+  final utc = value.toUtc();
+  return '${_monthNames[utc.month - 1]} ${utc.day}, ${utc.year}';
 }
 
 String _formatQuantity(num value) {
@@ -137,3 +242,18 @@ String _formatQuantity(num value) {
 
   return doubleValue.toStringAsFixed(1);
 }
+
+const _monthNames = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
