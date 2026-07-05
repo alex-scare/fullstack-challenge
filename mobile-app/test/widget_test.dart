@@ -27,21 +27,29 @@ void main() {
     expect(find.text('2024-01-01'), findsAtLeastNWidgets(1));
     expect(find.text('Apple'), findsOneWidget);
     expect(find.text('Carrot'), findsOneWidget);
-    expect(find.text('Recommended'), findsWidgets);
-    expect(find.text('Current inventory'), findsWidgets);
-    expect(find.text('41'), findsOneWidget);
-    expect(find.text('82'), findsOneWidget);
+    expect(find.text('Order 3'), findsOneWidget);
+    expect(find.text('Order 5'), findsOneWidget);
+    expect(find.text('Stock 41'), findsOneWidget);
+    expect(find.text('Stock 82'), findsOneWidget);
     expect(find.text('2024-01-02'), findsNothing);
     expect(find.text('Milk'), findsNothing);
     expect(find.text('Load more'), findsNothing);
     expect(recommendationsApi.pageTokens, [null]);
 
-    await tester.drag(find.byType(Scrollable), const Offset(0, -1600));
+    await tester.drag(_recommendationScrollable(), const Offset(0, -1600));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('Milk'), 300);
+    await tester.scrollUntilVisible(
+      find.text('Milk'),
+      300,
+      scrollable: _recommendationScrollable(),
+    );
     expect(find.text('Milk'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('No more items'), 300);
+    await tester.scrollUntilVisible(
+      find.text('No more items'),
+      300,
+      scrollable: _recommendationScrollable(),
+    );
     expect(find.text('No more items'), findsOneWidget);
     expect(recommendationsApi.pageTokens, [null, 'page-2']);
   });
@@ -62,7 +70,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(Scrollable), const Offset(0, -1600));
+    await tester.drag(_recommendationScrollable(), const Offset(0, -1600));
     await tester.pumpAndSettle();
 
     expect(find.text('Could not load more'), findsOneWidget);
@@ -70,10 +78,64 @@ void main() {
     expect(find.text('Load more'), findsNothing);
     expect(recommendationsApi.pageTokens, [null, 'page-2']);
 
-    await tester.drag(find.byType(Scrollable), const Offset(0, 1600));
+    await tester.drag(_recommendationScrollable(), const Offset(0, 1600));
     await tester.pumpAndSettle();
 
     expect(find.text('Apple'), findsOneWidget);
+  });
+
+  testWidgets('sends filters and category options through the API', (
+    tester,
+  ) async {
+    final recommendationsApi = _FakeRecommendationsApi(
+      firstPage: _page(_scrollableRows()),
+      categories: const ['Dairy', 'Fruits', 'Vegetables'],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _overrides(recommendationsApi: recommendationsApi),
+        child: const ChallengeMobileApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(recommendationsApi.categoryCalls, 1);
+    expect(find.text('All'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('recommendation-name-filter')),
+      'app',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fruits').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Any'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bio only').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('recommendation-quantity-min-filter')),
+      '2',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('recommendation-quantity-max-filter')),
+      '7',
+    );
+    await tester.pumpAndSettle();
+
+    final call = recommendationsApi.calls.last;
+    expect(call.pageToken, isNull);
+    expect(call.name, 'app');
+    expect(call.category, 'Fruits');
+    expect(call.isBio, isTrue);
+    expect(call.recommendedQuantityMin, 2);
+    expect(call.recommendedQuantityMax, 7);
   });
 
   testWidgets('displays empty and error states', (tester) async {
@@ -124,6 +186,10 @@ void main() {
     expect(find.text('Stores unavailable'), findsOneWidget);
     expect(find.text('No recommendations'), findsOneWidget);
   });
+}
+
+Finder _recommendationScrollable() {
+  return find.byType(Scrollable).last;
 }
 
 _overrides({
@@ -208,13 +274,31 @@ class _FakeRecommendationsApi extends RecommendationsApi {
     this.nextPage,
     this.firstPageError,
     this.nextPageError,
+    this.categories = const ['Fruits', 'Vegetables', 'Dairy'],
   }) : super(ApiClient());
 
   final RecommendationPage? firstPage;
   final RecommendationPage? nextPage;
   final Object? firstPageError;
   final Object? nextPageError;
+  final List<String> categories;
   final List<String?> pageTokens = [];
+  final List<_RecommendationCall> calls = [];
+  int categoryCalls = 0;
+
+  @override
+  Future<CategoryListResponse?> listRecommendationCategories(
+    String storeId,
+    DateTime orderingDay, {
+    Future<void>? abortTrigger,
+  }) async {
+    categoryCalls += 1;
+    return CategoryListResponse(
+      categories: [
+        for (final category in categories) CategoryOption(category: category),
+      ],
+    );
+  }
 
   @override
   Future<RecommendationPage?> listRecommendations(
@@ -233,6 +317,16 @@ class _FakeRecommendationsApi extends RecommendationsApi {
     DateTime? deliveryDay,
     Future<void>? abortTrigger,
   }) async {
+    calls.add(
+      _RecommendationCall(
+        pageToken: pageToken,
+        name: name,
+        category: category,
+        isBio: isBio,
+        recommendedQuantityMin: recommendedQuantityMin,
+        recommendedQuantityMax: recommendedQuantityMax,
+      ),
+    );
     pageTokens.add(pageToken);
     if (pageToken == null) {
       final error = firstPageError;
@@ -248,4 +342,22 @@ class _FakeRecommendationsApi extends RecommendationsApi {
     }
     return nextPage;
   }
+}
+
+class _RecommendationCall {
+  const _RecommendationCall({
+    required this.pageToken,
+    required this.name,
+    required this.category,
+    required this.isBio,
+    required this.recommendedQuantityMin,
+    required this.recommendedQuantityMax,
+  });
+
+  final String? pageToken;
+  final String? name;
+  final String? category;
+  final bool? isBio;
+  final int? recommendedQuantityMin;
+  final int? recommendedQuantityMax;
 }

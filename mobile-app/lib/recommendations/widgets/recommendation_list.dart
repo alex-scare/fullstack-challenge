@@ -51,6 +51,7 @@ class RecommendationListView extends HookConsumerWidget {
         scrollController,
         state.items.length,
         state.isLoadingMore,
+        state.loadMoreError,
         state.nextPageToken,
       ],
     );

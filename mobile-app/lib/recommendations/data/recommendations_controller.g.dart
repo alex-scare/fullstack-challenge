@@ -48,6 +48,46 @@ final class StoresProvider
 
 String _$storesHash() => r'e1cf6eefde0a754655bd8b312c00fc7234871395';
 
+@ProviderFor(recommendationCategories)
+final recommendationCategoriesProvider = RecommendationCategoriesProvider._();
+
+final class RecommendationCategoriesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<String>>,
+          List<String>,
+          FutureOr<List<String>>
+        >
+    with $FutureModifier<List<String>>, $FutureProvider<List<String>> {
+  RecommendationCategoriesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: noApiRetry,
+        name: r'recommendationCategoriesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$recommendationCategoriesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<String>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<String>> create(Ref ref) {
+    return recommendationCategories(ref);
+  }
+}
+
+String _$recommendationCategoriesHash() =>
+    r'ef209f664c9e3eca604180453839d32a2544a9d9';
+
 @ProviderFor(recommendationPageLimit)
 final recommendationPageLimitProvider = RecommendationPageLimitProvider._();
 
@@ -195,6 +235,62 @@ abstract class _$SelectedOrderingDay extends $Notifier<DateTime> {
   }
 }
 
+@ProviderFor(RecommendationFilters)
+final recommendationFiltersProvider = RecommendationFiltersProvider._();
+
+final class RecommendationFiltersProvider
+    extends
+        $NotifierProvider<RecommendationFilters, RecommendationFilterState> {
+  RecommendationFiltersProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'recommendationFiltersProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$recommendationFiltersHash();
+
+  @$internal
+  @override
+  RecommendationFilters create() => RecommendationFilters();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RecommendationFilterState value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RecommendationFilterState>(value),
+    );
+  }
+}
+
+String _$recommendationFiltersHash() =>
+    r'97a737c4a352594ac714cfc691a58d485104c152';
+
+abstract class _$RecommendationFilters
+    extends $Notifier<RecommendationFilterState> {
+  RecommendationFilterState build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref as $Ref<RecommendationFilterState, RecommendationFilterState>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<RecommendationFilterState, RecommendationFilterState>,
+              RecommendationFilterState,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(RecommendationList)
 final recommendationListProvider = RecommendationListProvider._();
 
@@ -221,7 +317,7 @@ final class RecommendationListProvider
 }
 
 String _$recommendationListHash() =>
-    r'f7c6ab547a724d4c470b7b1eb412c04fe390ede9';
+    r'a8a475ef8f70b3d0b10e01066b6f2d5bae396c0f';
 
 abstract class _$RecommendationList
     extends $AsyncNotifier<RecommendationListState> {

@@ -7,6 +7,7 @@ INGESTION_URL = "/v1/admin/ingestions/csv"
 ADMIN_HEADERS = {"Authorization": "Bearer admin-token"}
 STORE_A_HEADERS = {"Authorization": "Bearer store-token:store_a"}
 STORE_B_HEADERS = {"Authorization": "Bearer store-token:store_b"}
+INVALID_HEADERS = {"Authorization": "Bearer wrong-token"}
 
 
 def test_recommendations_return_joined_first_page_and_require_ordering_day(
@@ -124,6 +125,162 @@ def test_recommendations_use_stable_page_tokens(tmp_path, monkeypatch) -> None:
     get_settings.cache_clear()
 
 
+def test_recommendations_support_declared_filters(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "app.sqlite3"))
+    get_settings.cache_clear()
+
+    with TestClient(create_app()) as client:
+        _ingest_recommendation_fixture(client)
+
+        name_response = _recommendations(
+            client,
+            name="app",
+            limit=10,
+        )
+        category_response = _recommendations(
+            client,
+            category="Vegetables",
+            limit=10,
+        )
+        bio_response = _recommendations(client, is_bio=False, limit=10)
+        item_response = _recommendations(client, item_number=1003, limit=10)
+        inventory_response = _recommendations(
+            client,
+            inventory_quantity_min=3,
+            inventory_quantity_max=5,
+            limit=10,
+        )
+        quantity_response = _recommendations(
+            client,
+            recommended_quantity_min=2,
+            recommended_quantity_max=4,
+            limit=10,
+        )
+        delivery_response = _recommendations(
+            client,
+            delivery_day="2024-01-03T00:00:00.000Z",
+            limit=10,
+        )
+        invalid_range_response = _recommendations(
+            client,
+            inventory_quantity_min=10,
+            inventory_quantity_max=1,
+        )
+
+    assert name_response.status_code == 200
+    assert _item_numbers(name_response) == [1001]
+    assert category_response.status_code == 200
+    assert _item_numbers(category_response) == [1002]
+    assert bio_response.status_code == 200
+    assert _item_numbers(bio_response) == [1001, 1003]
+    assert item_response.status_code == 200
+    assert _item_numbers(item_response) == [1003]
+    assert inventory_response.status_code == 200
+    assert _item_numbers(inventory_response) == [1001]
+    assert quantity_response.status_code == 200
+    assert _item_numbers(quantity_response) == [1001]
+    assert delivery_response.status_code == 200
+    assert _item_numbers(delivery_response) == [1003]
+    assert invalid_range_response.status_code == 400
+    assert invalid_range_response.json() == {"detail": "Invalid inventory_quantity range"}
+
+    get_settings.cache_clear()
+
+
+def test_recommendation_page_tokens_are_bound_to_filters(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "app.sqlite3"))
+    get_settings.cache_clear()
+
+    with TestClient(create_app()) as client:
+        _ingest_recommendation_fixture(client)
+        first_response = _recommendations(client, is_bio=False, limit=1)
+        next_page_token = first_response.json()["next_page_token"]
+        second_response = _recommendations(
+            client,
+            is_bio=False,
+            limit=1,
+            page_token=next_page_token,
+        )
+        mismatched_response = _recommendations(
+            client,
+            is_bio=True,
+            limit=1,
+            page_token=next_page_token,
+        )
+
+    assert first_response.status_code == 200
+    assert _item_numbers(first_response) == [1001]
+    assert next_page_token is not None
+    assert second_response.status_code == 200
+    assert _item_numbers(second_response) == [1003]
+    assert second_response.json()["next_page_token"] is None
+    assert mismatched_response.status_code == 400
+    assert mismatched_response.json() == {
+        "detail": "Page token does not match this request"
+    }
+
+    get_settings.cache_clear()
+
+
+def test_recommendation_categories_are_store_scoped(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "app.sqlite3"))
+    get_settings.cache_clear()
+
+    with TestClient(create_app()) as client:
+        _ingest_recommendation_fixture(client)
+        allowed_response = client.get(
+            "/v1/stores/store_a/recommendation-categories",
+            headers=STORE_A_HEADERS,
+            params={"ordering_day": "2024-01-01"},
+        )
+        denied_response = client.get(
+            "/v1/stores/store_a/recommendation-categories",
+            headers=STORE_B_HEADERS,
+            params={"ordering_day": "2024-01-01"},
+        )
+        admin_response = client.get(
+            "/v1/stores/store_b/recommendation-categories",
+            headers=ADMIN_HEADERS,
+            params={"ordering_day": "2024-01-01"},
+        )
+        missing_token_response = client.get(
+            "/v1/stores/store_a/recommendation-categories",
+            params={"ordering_day": "2024-01-01"},
+        )
+        invalid_token_response = client.get(
+            "/v1/stores/store_a/recommendation-categories",
+            headers=INVALID_HEADERS,
+            params={"ordering_day": "2024-01-01"},
+        )
+
+    assert allowed_response.status_code == 200
+    assert allowed_response.json() == {
+        "categories": [
+            {"category": "Dairy"},
+            {"category": "Fruits"},
+            {"category": "Vegetables"},
+        ]
+    }
+    assert denied_response.status_code == 403
+    assert denied_response.json() == {
+        "detail": "Store is not visible to the current principal"
+    }
+    assert admin_response.status_code == 200
+    assert admin_response.json() == {"categories": [{"category": "Fruits"}]}
+    assert missing_token_response.status_code == 401
+    assert missing_token_response.json() == {"detail": "Missing bearer token"}
+    assert invalid_token_response.status_code == 401
+    assert invalid_token_response.json() == {"detail": "Invalid bearer token"}
+
+    get_settings.cache_clear()
+
+
 def test_store_scoped_token_cannot_read_another_store(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "app.sqlite3"))
     get_settings.cache_clear()
@@ -145,6 +302,15 @@ def test_store_scoped_token_cannot_read_another_store(tmp_path, monkeypatch) -> 
             headers=STORE_A_HEADERS,
             params={"ordering_day": "2024-01-01", "limit": 201},
         )
+        missing_token_response = client.get(
+            "/v1/stores/store_a/recommendations",
+            params={"ordering_day": "2024-01-01"},
+        )
+        invalid_token_response = client.get(
+            "/v1/stores/store_a/recommendations",
+            headers=INVALID_HEADERS,
+            params={"ordering_day": "2024-01-01"},
+        )
 
     assert denied_response.status_code == 403
     assert denied_response.json() == {
@@ -154,6 +320,10 @@ def test_store_scoped_token_cannot_read_another_store(tmp_path, monkeypatch) -> 
     assert len(allowed_response.json()["items"]) == 3
     assert allowed_response.json()["next_page_token"] is None
     assert too_large_limit_response.status_code == 422
+    assert missing_token_response.status_code == 401
+    assert missing_token_response.json() == {"detail": "Missing bearer token"}
+    assert invalid_token_response.status_code == 401
+    assert invalid_token_response.json() == {"detail": "Invalid bearer token"}
 
     get_settings.cache_clear()
 
@@ -212,3 +382,15 @@ def _ingest_recommendation_fixture(client: TestClient):
 
 def _csv(header: str, *rows: str) -> bytes:
     return ("\n".join((header, *rows)) + "\n").encode("utf-8")
+
+
+def _recommendations(client: TestClient, **params):
+    return client.get(
+        "/v1/stores/store_a/recommendations",
+        headers=STORE_A_HEADERS,
+        params={"ordering_day": "2024-01-01", **params},
+    )
+
+
+def _item_numbers(response):
+    return [row["item_number"] for row in response.json()["items"]]

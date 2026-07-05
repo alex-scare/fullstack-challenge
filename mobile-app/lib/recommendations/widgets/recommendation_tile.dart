@@ -25,65 +25,69 @@ class RecommendationTile extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-          child: Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      row.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      row.category,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (row.isBio)
-                          _MetadataItem(
-                            icon: Icons.eco,
-                            text: 'Bio',
-                            color: Colors.green.shade700,
-                            semanticLabel: 'Bio product',
+                        Text(
+                          row.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
                           ),
-                        _MetadataItem(
-                          icon: Icons.inventory_2_outlined,
-                          text:
-                              'Stock ${_formatQuantity(row.inventoryQuantity)}',
-                          color: colorScheme.onSurfaceVariant,
-                          semanticLabel:
-                              'Current inventory ${_formatQuantity(row.inventoryQuantity)}',
                         ),
-                        _MetadataItem(
-                          icon: Icons.local_shipping_outlined,
-                          text: 'Arrives ${_formatShortDate(row.deliveryDay)}',
-                          color: colorScheme.onSurfaceVariant,
-                          semanticLabel:
-                              'Delivery day ${_formatReadableDate(row.deliveryDay)}',
+                        const SizedBox(height: 4),
+                        Text(
+                          row.category,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 12),
+                  _ActionBadge(action: action),
+                ],
               ),
-              const SizedBox(width: 12),
-              _ActionBadge(action: action),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 10,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (row.isBio)
+                    _MetadataItem(
+                      icon: Icons.eco,
+                      text: 'Bio',
+                      color: Colors.green.shade700,
+                      semanticLabel: 'Bio product',
+                    ),
+                  _MetadataItem(
+                    icon: Icons.inventory_2_outlined,
+                    text: 'Stock ${_formatQuantity(row.inventoryQuantity)}',
+                    color: colorScheme.onSurfaceVariant,
+                    semanticLabel:
+                        'Current inventory ${_formatQuantity(row.inventoryQuantity)}',
+                  ),
+                  _MetadataItem(
+                    icon: Icons.local_shipping_outlined,
+                    text: 'Arrives ${_formatShortDate(row.deliveryDay)}',
+                    color: colorScheme.onSurfaceVariant,
+                    semanticLabel:
+                        'Delivery day ${_formatReadableDate(row.deliveryDay)}',
+                  ),
+                ],
+              ),
             ],
           ),
         ),

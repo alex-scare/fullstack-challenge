@@ -18,10 +18,16 @@ def test_stores_are_empty_before_ingestion_and_require_token(
 
     with TestClient(create_app()) as client:
         missing_response = client.get(STORES_URL)
+        invalid_response = client.get(
+            STORES_URL,
+            headers={"Authorization": "Bearer wrong-token"},
+        )
         admin_response = client.get(STORES_URL, headers=ADMIN_HEADERS)
 
     assert missing_response.status_code == 401
     assert missing_response.json() == {"detail": "Missing bearer token"}
+    assert invalid_response.status_code == 401
+    assert invalid_response.json() == {"detail": "Invalid bearer token"}
     assert admin_response.status_code == 200
     assert admin_response.json() == {"stores": []}
 

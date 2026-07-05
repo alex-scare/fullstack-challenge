@@ -14,8 +14,37 @@ Future<List<Store>> stores(Ref ref) async {
   return response?.stores ?? const [];
 }
 
+@Riverpod(retry: noApiRetry)
+Future<List<String>> recommendationCategories(Ref ref) async {
+  final storeId = ref.watch(selectedStoreIdProvider);
+  final orderingDay = ref.watch(selectedOrderingDayProvider);
+
+  if (storeId == null) {
+    return const [];
+  }
+
+  final response = await ref
+      .watch(recommendationsApiProvider)
+      .listRecommendationCategories(storeId, orderingDay);
+  return [
+    for (final option in response?.categories ?? const <CategoryOption>[])
+      option.category,
+  ];
+}
+
 @Riverpod(keepAlive: true)
 int recommendationPageLimit(Ref ref) => 50;
+
+@freezed
+abstract class RecommendationFilterState with _$RecommendationFilterState {
+  const factory RecommendationFilterState({
+    @Default('') String name,
+    String? category,
+    bool? isBio,
+    int? recommendedQuantityMin,
+    int? recommendedQuantityMax,
+  }) = _RecommendationFilterState;
+}
 
 @freezed
 abstract class RecommendationListState with _$RecommendationListState {
@@ -51,6 +80,36 @@ class SelectedOrderingDay extends _$SelectedOrderingDay {
   }
 }
 
+@Riverpod(keepAlive: true)
+class RecommendationFilters extends _$RecommendationFilters {
+  @override
+  RecommendationFilterState build() => const RecommendationFilterState();
+
+  void setName(String value) {
+    state = state.copyWith(name: value);
+  }
+
+  void setCategory(String? value) {
+    state = state.copyWith(category: value);
+  }
+
+  void setIsBio(bool? value) {
+    state = state.copyWith(isBio: value);
+  }
+
+  void setRecommendedQuantityMin(int? value) {
+    state = state.copyWith(recommendedQuantityMin: value);
+  }
+
+  void setRecommendedQuantityMax(int? value) {
+    state = state.copyWith(recommendedQuantityMax: value);
+  }
+
+  void clear() {
+    state = const RecommendationFilterState();
+  }
+}
+
 @Riverpod(retry: noApiRetry)
 class RecommendationList extends _$RecommendationList {
   @override
@@ -58,14 +117,18 @@ class RecommendationList extends _$RecommendationList {
     final storeId = ref.watch(selectedStoreIdProvider);
     final orderingDay = ref.watch(selectedOrderingDayProvider);
     final limit = ref.watch(recommendationPageLimitProvider);
+    final filters = ref.watch(recommendationFiltersProvider);
 
     if (storeId == null) {
       return const RecommendationListState();
     }
 
-    final page = await ref
-        .watch(recommendationsApiProvider)
-        .listRecommendations(storeId, orderingDay, limit: limit);
+    final page = await _fetchPage(
+      storeId: storeId,
+      orderingDay: orderingDay,
+      limit: limit,
+      filters: filters,
+    );
 
     return RecommendationListState(
       items: page?.items ?? const [],
@@ -78,6 +141,7 @@ class RecommendationList extends _$RecommendationList {
     final storeId = ref.read(selectedStoreIdProvider);
     final orderingDay = ref.read(selectedOrderingDayProvider);
     final limit = ref.read(recommendationPageLimitProvider);
+    final filters = ref.read(recommendationFiltersProvider);
 
     if (current == null ||
         storeId == null ||
@@ -91,14 +155,13 @@ class RecommendationList extends _$RecommendationList {
     );
 
     try {
-      final page = await ref
-          .read(recommendationsApiProvider)
-          .listRecommendations(
-            storeId,
-            orderingDay,
-            limit: limit,
-            pageToken: current.nextPageToken,
-          );
+      final page = await _fetchPage(
+        storeId: storeId,
+        orderingDay: orderingDay,
+        limit: limit,
+        filters: filters,
+        pageToken: current.nextPageToken,
+      );
       state = AsyncData(
         RecommendationListState(
           items: [...current.items, ...?page?.items],
@@ -110,5 +173,28 @@ class RecommendationList extends _$RecommendationList {
         current.copyWith(isLoadingMore: false, loadMoreError: error),
       );
     }
+  }
+
+  Future<RecommendationPage?> _fetchPage({
+    required String storeId,
+    required DateTime orderingDay,
+    required int limit,
+    required RecommendationFilterState filters,
+    String? pageToken,
+  }) {
+    final trimmedName = filters.name.trim();
+    return ref
+        .read(recommendationsApiProvider)
+        .listRecommendations(
+          storeId,
+          orderingDay,
+          limit: limit,
+          pageToken: pageToken,
+          name: trimmedName.isEmpty ? null : trimmedName,
+          category: filters.category,
+          isBio: filters.isBio,
+          recommendedQuantityMin: filters.recommendedQuantityMin,
+          recommendedQuantityMax: filters.recommendedQuantityMax,
+        );
   }
 }

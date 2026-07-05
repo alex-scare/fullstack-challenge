@@ -1,3 +1,4 @@
 -r requirements.txt
 datamodel-code-generator==0.67.0
 pytest==9.1.1
+testcontainers==4.14.2
