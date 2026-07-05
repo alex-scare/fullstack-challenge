@@ -4,6 +4,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.health import router as health_router
+from app.api.ingestion import router as ingestion_router
+from app.api.stores import router as stores_router
 from app.core.config import get_settings
 from app.core.exceptions import install_exception_handlers
 from app.core.logging import configure_logging
@@ -31,6 +33,8 @@ def create_app() -> FastAPI:
     install_middleware(app)
     install_exception_handlers(app)
     app.include_router(health_router)
+    app.include_router(ingestion_router)
+    app.include_router(stores_router)
 
     return app
 

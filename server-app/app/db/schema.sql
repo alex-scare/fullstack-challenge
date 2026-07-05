@@ -1,5 +1,10 @@
 PRAGMA foreign_keys = ON;
 
+CREATE TABLE IF NOT EXISTS stores (
+    store_id TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS items (
     item_number INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
@@ -10,16 +15,16 @@ CREATE TABLE IF NOT EXISTS items (
 );
 
 CREATE TABLE IF NOT EXISTS inventory (
-    store_id TEXT NOT NULL,
-    item_number INTEGER NOT NULL,
+    store_id TEXT NOT NULL REFERENCES stores(store_id),
+    item_number INTEGER NOT NULL REFERENCES items(item_number),
     day TEXT NOT NULL,
     quantity REAL NOT NULL,
     PRIMARY KEY (store_id, item_number, day)
 );
 
 CREATE TABLE IF NOT EXISTS orderable_items (
-    store_id TEXT NOT NULL,
-    item_number INTEGER NOT NULL,
+    store_id TEXT NOT NULL REFERENCES stores(store_id),
+    item_number INTEGER NOT NULL REFERENCES items(item_number),
     ordering_day TEXT NOT NULL,
     delivery_day TEXT NOT NULL,
     purchase_price REAL,
@@ -31,8 +36,8 @@ CREATE TABLE IF NOT EXISTS orderable_items (
 );
 
 CREATE TABLE IF NOT EXISTS order_recommendations (
-    store_id TEXT NOT NULL,
-    item_number INTEGER NOT NULL,
+    store_id TEXT NOT NULL REFERENCES stores(store_id),
+    item_number INTEGER NOT NULL REFERENCES items(item_number),
     ordering_day TEXT NOT NULL,
     delivery_day TEXT NOT NULL,
     recommended_quantity INTEGER NOT NULL,
