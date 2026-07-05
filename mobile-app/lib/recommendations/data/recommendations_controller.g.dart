@@ -269,7 +269,7 @@ final class RecommendationFiltersProvider
 }
 
 String _$recommendationFiltersHash() =>
-    r'97a737c4a352594ac714cfc691a58d485104c152';
+    r'038dfb0b138d62085edfc3443776fb96dc20c040';
 
 abstract class _$RecommendationFilters
     extends $Notifier<RecommendationFilterState> {
@@ -317,7 +317,7 @@ final class RecommendationListProvider
 }
 
 String _$recommendationListHash() =>
-    r'a8a475ef8f70b3d0b10e01066b6f2d5bae396c0f';
+    r'37d47f64a33b8a7d8f37552ccd9e095475c00452';
 
 abstract class _$RecommendationList
     extends $AsyncNotifier<RecommendationListState> {

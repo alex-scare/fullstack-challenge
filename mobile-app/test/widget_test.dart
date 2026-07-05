@@ -100,14 +100,32 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(recommendationsApi.categoryCalls, 0);
+    expect(
+      find.byKey(const ValueKey('recommendation-name-filter')),
+      findsNothing,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('recommendation-filters-button')),
+    );
+    await tester.pumpAndSettle();
+
     expect(recommendationsApi.categoryCalls, 1);
     expect(find.text('All'), findsOneWidget);
 
+    final callsBeforeTyping = recommendationsApi.calls.length;
     await tester.enterText(
       find.byKey(const ValueKey('recommendation-name-filter')),
       'app',
     );
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(recommendationsApi.calls.length, callsBeforeTyping);
+
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
+    expect(recommendationsApi.calls.last.name, 'app');
 
     await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
@@ -119,6 +137,7 @@ void main() {
     await tester.tap(find.text('Bio only').last);
     await tester.pumpAndSettle();
 
+    final callsBeforeQuantityTyping = recommendationsApi.calls.length;
     await tester.enterText(
       find.byKey(const ValueKey('recommendation-quantity-min-filter')),
       '2',
@@ -127,6 +146,11 @@ void main() {
       find.byKey(const ValueKey('recommendation-quantity-max-filter')),
       '7',
     );
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(recommendationsApi.calls.length, callsBeforeQuantityTyping);
+
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
 
     final call = recommendationsApi.calls.last;
@@ -136,6 +160,51 @@ void main() {
     expect(call.isBio, isTrue);
     expect(call.recommendedQuantityMin, 2);
     expect(call.recommendedQuantityMax, 7);
+  });
+
+  testWidgets('locally narrows loaded rows while filtered refresh is pending', (
+    tester,
+  ) async {
+    final recommendationsApi = _FakeRecommendationsApi(
+      firstPage: _page(_scrollableRows()),
+      filteredFirstPage: _page([
+        _row(1001, 'Apple', 'Fruits', false, 41, 3, '2024-01-02'),
+      ]),
+      filteredResponseDelay: const Duration(milliseconds: 500),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _overrides(recommendationsApi: recommendationsApi),
+        child: const ChallengeMobileApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Apple'), findsOneWidget);
+    expect(find.text('Carrot'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('recommendation-filters-button')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('recommendation-name-filter')),
+      'app',
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byTooltip('Close filters'));
+    await tester.pump();
+
+    expect(recommendationsApi.calls.last.name, 'app');
+    expect(find.text('Apple'), findsOneWidget);
+    expect(find.text('Carrot'), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Apple'), findsOneWidget);
+    expect(find.text('Carrot'), findsNothing);
   });
 
   testWidgets('displays empty and error states', (tester) async {
@@ -186,6 +255,28 @@ void main() {
     expect(find.text('Stores unavailable'), findsOneWidget);
     expect(find.text('No recommendations'), findsOneWidget);
   });
+
+  testWidgets('surfaces recommendation authorization failures without retry', (
+    tester,
+  ) async {
+    final recommendationsApi = _FakeRecommendationsApi(
+      firstPageError: ApiException(401, 'Unauthorized'),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _overrides(recommendationsApi: recommendationsApi),
+        child: const ChallengeMobileApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load recommendations'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Loading recommendations'), findsNothing);
+    expect(recommendationsApi.pageTokens, [null]);
+    expect(recommendationsApi.calls, hasLength(1));
+  });
 }
 
 Finder _recommendationScrollable() {
@@ -226,7 +317,7 @@ List<RecommendationRow> _scrollableRows() {
         'Shelf',
         false,
         index,
-        index + 1,
+        index + 10,
         '2024-01-02',
       ),
   ];
@@ -271,16 +362,20 @@ class _FakeStoresApi extends StoresApi {
 class _FakeRecommendationsApi extends RecommendationsApi {
   _FakeRecommendationsApi({
     this.firstPage,
+    this.filteredFirstPage,
     this.nextPage,
     this.firstPageError,
     this.nextPageError,
+    this.filteredResponseDelay = Duration.zero,
     this.categories = const ['Fruits', 'Vegetables', 'Dairy'],
   }) : super(ApiClient());
 
   final RecommendationPage? firstPage;
+  final RecommendationPage? filteredFirstPage;
   final RecommendationPage? nextPage;
   final Object? firstPageError;
   final Object? nextPageError;
+  final Duration filteredResponseDelay;
   final List<String> categories;
   final List<String?> pageTokens = [];
   final List<_RecommendationCall> calls = [];
@@ -329,9 +424,21 @@ class _FakeRecommendationsApi extends RecommendationsApi {
     );
     pageTokens.add(pageToken);
     if (pageToken == null) {
+      final hasFilters =
+          name != null ||
+          category != null ||
+          isBio != null ||
+          recommendedQuantityMin != null ||
+          recommendedQuantityMax != null;
+      if (hasFilters && filteredResponseDelay > Duration.zero) {
+        await Future<void>.delayed(filteredResponseDelay);
+      }
       final error = firstPageError;
       if (error != null) {
         throw error;
+      }
+      if (hasFilters) {
+        return filteredFirstPage ?? firstPage;
       }
       return firstPage;
     }

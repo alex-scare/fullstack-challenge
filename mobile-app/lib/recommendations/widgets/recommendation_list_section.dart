@@ -14,7 +14,18 @@ class RecommendationListSection extends ConsumerWidget {
     final recommendations = ref.watch(recommendationListProvider);
 
     return recommendations.when(
-      data: (state) => RecommendationListView(state: state),
+      data: (state) {
+        if (!state.isRefreshing) {
+          return RecommendationListView(state: state);
+        }
+
+        return Column(
+          children: [
+            const LinearProgressIndicator(minHeight: 2),
+            Expanded(child: RecommendationListView(state: state)),
+          ],
+        );
+      },
       error: (error, stackTrace) => RecommendationErrorState(
         title: 'Could not load recommendations',
         onRetry: () => ref.invalidate(recommendationListProvider),

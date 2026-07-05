@@ -283,7 +283,7 @@ as int?,
 /// @nodoc
 mixin _$RecommendationListState {
 
- List<RecommendationRow> get items; String? get nextPageToken; bool get isLoadingMore; Object? get loadMoreError;
+ List<RecommendationRow> get items; String? get nextPageToken; bool get isRefreshing; bool get isLoadingMore; Object? get loadMoreError;
 /// Create a copy of RecommendationListState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -294,16 +294,16 @@ $RecommendationListStateCopyWith<RecommendationListState> get copyWith => _$Reco
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecommendationListState&&const DeepCollectionEquality().equals(other.items, items)&&(identical(other.nextPageToken, nextPageToken) || other.nextPageToken == nextPageToken)&&(identical(other.isLoadingMore, isLoadingMore) || other.isLoadingMore == isLoadingMore)&&const DeepCollectionEquality().equals(other.loadMoreError, loadMoreError));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecommendationListState&&const DeepCollectionEquality().equals(other.items, items)&&(identical(other.nextPageToken, nextPageToken) || other.nextPageToken == nextPageToken)&&(identical(other.isRefreshing, isRefreshing) || other.isRefreshing == isRefreshing)&&(identical(other.isLoadingMore, isLoadingMore) || other.isLoadingMore == isLoadingMore)&&const DeepCollectionEquality().equals(other.loadMoreError, loadMoreError));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(items),nextPageToken,isLoadingMore,const DeepCollectionEquality().hash(loadMoreError));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(items),nextPageToken,isRefreshing,isLoadingMore,const DeepCollectionEquality().hash(loadMoreError));
 
 @override
 String toString() {
-  return 'RecommendationListState(items: $items, nextPageToken: $nextPageToken, isLoadingMore: $isLoadingMore, loadMoreError: $loadMoreError)';
+  return 'RecommendationListState(items: $items, nextPageToken: $nextPageToken, isRefreshing: $isRefreshing, isLoadingMore: $isLoadingMore, loadMoreError: $loadMoreError)';
 }
 
 
@@ -314,7 +314,7 @@ abstract mixin class $RecommendationListStateCopyWith<$Res>  {
   factory $RecommendationListStateCopyWith(RecommendationListState value, $Res Function(RecommendationListState) _then) = _$RecommendationListStateCopyWithImpl;
 @useResult
 $Res call({
- List<RecommendationRow> items, String? nextPageToken, bool isLoadingMore, Object? loadMoreError
+ List<RecommendationRow> items, String? nextPageToken, bool isRefreshing, bool isLoadingMore, Object? loadMoreError
 });
 
 
@@ -331,11 +331,12 @@ class _$RecommendationListStateCopyWithImpl<$Res>
 
 /// Create a copy of RecommendationListState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? nextPageToken = freezed,Object? isLoadingMore = null,Object? loadMoreError = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? nextPageToken = freezed,Object? isRefreshing = null,Object? isLoadingMore = null,Object? loadMoreError = freezed,}) {
   return _then(_self.copyWith(
 items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
 as List<RecommendationRow>,nextPageToken: freezed == nextPageToken ? _self.nextPageToken : nextPageToken // ignore: cast_nullable_to_non_nullable
-as String?,isLoadingMore: null == isLoadingMore ? _self.isLoadingMore : isLoadingMore // ignore: cast_nullable_to_non_nullable
+as String?,isRefreshing: null == isRefreshing ? _self.isRefreshing : isRefreshing // ignore: cast_nullable_to_non_nullable
+as bool,isLoadingMore: null == isLoadingMore ? _self.isLoadingMore : isLoadingMore // ignore: cast_nullable_to_non_nullable
 as bool,loadMoreError: freezed == loadMoreError ? _self.loadMoreError : loadMoreError ,
   ));
 }
@@ -421,10 +422,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<RecommendationRow> items,  String? nextPageToken,  bool isLoadingMore,  Object? loadMoreError)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<RecommendationRow> items,  String? nextPageToken,  bool isRefreshing,  bool isLoadingMore,  Object? loadMoreError)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RecommendationListState() when $default != null:
-return $default(_that.items,_that.nextPageToken,_that.isLoadingMore,_that.loadMoreError);case _:
+return $default(_that.items,_that.nextPageToken,_that.isRefreshing,_that.isLoadingMore,_that.loadMoreError);case _:
   return orElse();
 
 }
@@ -442,10 +443,10 @@ return $default(_that.items,_that.nextPageToken,_that.isLoadingMore,_that.loadMo
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<RecommendationRow> items,  String? nextPageToken,  bool isLoadingMore,  Object? loadMoreError)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<RecommendationRow> items,  String? nextPageToken,  bool isRefreshing,  bool isLoadingMore,  Object? loadMoreError)  $default,) {final _that = this;
 switch (_that) {
 case _RecommendationListState():
-return $default(_that.items,_that.nextPageToken,_that.isLoadingMore,_that.loadMoreError);case _:
+return $default(_that.items,_that.nextPageToken,_that.isRefreshing,_that.isLoadingMore,_that.loadMoreError);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -462,10 +463,10 @@ return $default(_that.items,_that.nextPageToken,_that.isLoadingMore,_that.loadMo
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<RecommendationRow> items,  String? nextPageToken,  bool isLoadingMore,  Object? loadMoreError)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<RecommendationRow> items,  String? nextPageToken,  bool isRefreshing,  bool isLoadingMore,  Object? loadMoreError)?  $default,) {final _that = this;
 switch (_that) {
 case _RecommendationListState() when $default != null:
-return $default(_that.items,_that.nextPageToken,_that.isLoadingMore,_that.loadMoreError);case _:
+return $default(_that.items,_that.nextPageToken,_that.isRefreshing,_that.isLoadingMore,_that.loadMoreError);case _:
   return null;
 
 }
@@ -477,7 +478,7 @@ return $default(_that.items,_that.nextPageToken,_that.isLoadingMore,_that.loadMo
 
 
 class _RecommendationListState implements RecommendationListState {
-  const _RecommendationListState({final  List<RecommendationRow> items = const <RecommendationRow>[], this.nextPageToken, this.isLoadingMore = false, this.loadMoreError}): _items = items;
+  const _RecommendationListState({final  List<RecommendationRow> items = const <RecommendationRow>[], this.nextPageToken, this.isRefreshing = false, this.isLoadingMore = false, this.loadMoreError}): _items = items;
   
 
  final  List<RecommendationRow> _items;
@@ -488,6 +489,7 @@ class _RecommendationListState implements RecommendationListState {
 }
 
 @override final  String? nextPageToken;
+@override@JsonKey() final  bool isRefreshing;
 @override@JsonKey() final  bool isLoadingMore;
 @override final  Object? loadMoreError;
 
@@ -501,16 +503,16 @@ _$RecommendationListStateCopyWith<_RecommendationListState> get copyWith => __$R
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecommendationListState&&const DeepCollectionEquality().equals(other._items, _items)&&(identical(other.nextPageToken, nextPageToken) || other.nextPageToken == nextPageToken)&&(identical(other.isLoadingMore, isLoadingMore) || other.isLoadingMore == isLoadingMore)&&const DeepCollectionEquality().equals(other.loadMoreError, loadMoreError));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecommendationListState&&const DeepCollectionEquality().equals(other._items, _items)&&(identical(other.nextPageToken, nextPageToken) || other.nextPageToken == nextPageToken)&&(identical(other.isRefreshing, isRefreshing) || other.isRefreshing == isRefreshing)&&(identical(other.isLoadingMore, isLoadingMore) || other.isLoadingMore == isLoadingMore)&&const DeepCollectionEquality().equals(other.loadMoreError, loadMoreError));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),nextPageToken,isLoadingMore,const DeepCollectionEquality().hash(loadMoreError));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),nextPageToken,isRefreshing,isLoadingMore,const DeepCollectionEquality().hash(loadMoreError));
 
 @override
 String toString() {
-  return 'RecommendationListState(items: $items, nextPageToken: $nextPageToken, isLoadingMore: $isLoadingMore, loadMoreError: $loadMoreError)';
+  return 'RecommendationListState(items: $items, nextPageToken: $nextPageToken, isRefreshing: $isRefreshing, isLoadingMore: $isLoadingMore, loadMoreError: $loadMoreError)';
 }
 
 
@@ -521,7 +523,7 @@ abstract mixin class _$RecommendationListStateCopyWith<$Res> implements $Recomme
   factory _$RecommendationListStateCopyWith(_RecommendationListState value, $Res Function(_RecommendationListState) _then) = __$RecommendationListStateCopyWithImpl;
 @override @useResult
 $Res call({
- List<RecommendationRow> items, String? nextPageToken, bool isLoadingMore, Object? loadMoreError
+ List<RecommendationRow> items, String? nextPageToken, bool isRefreshing, bool isLoadingMore, Object? loadMoreError
 });
 
 
@@ -538,11 +540,12 @@ class __$RecommendationListStateCopyWithImpl<$Res>
 
 /// Create a copy of RecommendationListState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? items = null,Object? nextPageToken = freezed,Object? isLoadingMore = null,Object? loadMoreError = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? items = null,Object? nextPageToken = freezed,Object? isRefreshing = null,Object? isLoadingMore = null,Object? loadMoreError = freezed,}) {
   return _then(_RecommendationListState(
 items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
 as List<RecommendationRow>,nextPageToken: freezed == nextPageToken ? _self.nextPageToken : nextPageToken // ignore: cast_nullable_to_non_nullable
-as String?,isLoadingMore: null == isLoadingMore ? _self.isLoadingMore : isLoadingMore // ignore: cast_nullable_to_non_nullable
+as String?,isRefreshing: null == isRefreshing ? _self.isRefreshing : isRefreshing // ignore: cast_nullable_to_non_nullable
+as bool,isLoadingMore: null == isLoadingMore ? _self.isLoadingMore : isLoadingMore // ignore: cast_nullable_to_non_nullable
 as bool,loadMoreError: freezed == loadMoreError ? _self.loadMoreError : loadMoreError ,
   ));
 }
