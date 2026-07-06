@@ -60,9 +60,27 @@ def test_admin_can_ingest_default_csv_files(tmp_path, monkeypatch) -> None:
         "duplicate_rows": 0,
         "warning_rows": 0,
     }
-    assert entities["orderable_items"]["processed_rows"] > 0
-    assert entities["inventory"]["processed_rows"] > 0
-    assert entities["order_recommendations"]["processed_rows"] > 0
+    assert entities["orderable_items"] == {
+        "entity": "orderable_items",
+        "processed_rows": 24394,
+        "failed_rows": 610,
+        "duplicate_rows": 196,
+        "warning_rows": 806,
+    }
+    assert entities["inventory"] == {
+        "entity": "inventory",
+        "processed_rows": 24335,
+        "failed_rows": 1419,
+        "duplicate_rows": 114,
+        "warning_rows": 1533,
+    }
+    assert entities["order_recommendations"] == {
+        "entity": "order_recommendations",
+        "processed_rows": 24394,
+        "failed_rows": 941,
+        "duplicate_rows": 292,
+        "warning_rows": 1233,
+    }
 
     with sqlite3.connect(database_path) as connection:
         assert _table_count(connection, "items") == entities["items"]["processed_rows"]
@@ -174,7 +192,7 @@ def test_admin_can_ingest_operational_files_after_item_refs_exist(
                     "items.csv",
                     _csv(
                         "item_number,name,category,is_bio,purchase_price,suggested_retail_price",
-                        "1001,Apple,Fruits,False,1.0,1.5",
+                        "1001,Apple, Fruits ,False,1.0,1.5",
                     ),
                     "text/csv",
                 )
@@ -188,7 +206,7 @@ def test_admin_can_ingest_operational_files_after_item_refs_exist(
                     "orderable_items.csv",
                     _csv(
                         "store_id,item_number,ordering_day,delivery_day,purchase_price,suggested_retail_price,profit_margin,tags,category",
-                        " Store_A ,1001,2024-01-01,2024-01-02,1.0,1.5,0.5,,Fruits",
+                        " Store_A ,1001,2024-01-01,2024-01-02,1.0,1.5,0.5,, FRUITS ",
                     ),
                     "text/csv",
                 ),
@@ -230,6 +248,12 @@ def test_admin_can_ingest_operational_files_after_item_refs_exist(
         assert connection.execute("SELECT store_id FROM stores").fetchall() == [
             ("store_a",)
         ]
+        assert connection.execute("SELECT category FROM items").fetchone() == (
+            "fruits",
+        )
+        assert connection.execute(
+            "SELECT category FROM orderable_items"
+        ).fetchone() == ("fruits",)
 
     get_settings.cache_clear()
 

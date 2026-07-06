@@ -82,7 +82,7 @@ def _parse_item(record: CsvRecord) -> ItemRow:
         row_number=record.row_number,
         item_number=_required_int(row, "item_number"),
         name=_required_text(row, "name"),
-        category=_required_text(row, "category"),
+        category=_required_dictionary_value(row, "category"),
         is_bio=_required_bool(row, "is_bio"),
         purchase_price=_optional_float(row, "purchase_price"),
         suggested_retail_price=_optional_float(row, "suggested_retail_price"),
@@ -101,7 +101,7 @@ def _parse_orderable_item(record: CsvRecord) -> OrderableItemRow:
         suggested_retail_price=_optional_float(row, "suggested_retail_price"),
         profit_margin=_optional_float(row, "profit_margin"),
         tags=_optional_text(row, "tags"),
-        category=_optional_text(row, "category"),
+        category=_optional_dictionary_value(row, "category"),
     )
 
 
@@ -144,6 +144,17 @@ def _optional_text(row: dict[str, str], field: str) -> str | None:
     if value == "":
         return None
     return value
+
+
+def _required_dictionary_value(row: dict[str, str], field: str) -> str:
+    return _required_text(row, field).lower()
+
+
+def _optional_dictionary_value(row: dict[str, str], field: str) -> str | None:
+    value = _optional_text(row, field)
+    if value is None:
+        return None
+    return value.lower()
 
 
 def _required_int(row: dict[str, str], field: str) -> int:

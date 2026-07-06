@@ -14,18 +14,20 @@ class RecommendationListSection extends ConsumerWidget {
     final recommendations = ref.watch(recommendationListProvider);
 
     return recommendations.when(
-      data: (state) {
-        if (!state.isRefreshing) {
-          return RecommendationListView(state: state);
-        }
-
-        return Column(
-          children: [
-            const LinearProgressIndicator(minHeight: 2),
-            Expanded(child: RecommendationListView(state: state)),
-          ],
-        );
-      },
+      data: (state) => Stack(
+        children: [
+          Positioned.fill(child: RecommendationListView(state: state)),
+          if (state.isRefreshing)
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: LinearProgressIndicator(minHeight: 2),
+              ),
+            ),
+        ],
+      ),
       error: (error, stackTrace) => RecommendationErrorState(
         title: 'Could not load recommendations',
         onRetry: () => ref.invalidate(recommendationListProvider),

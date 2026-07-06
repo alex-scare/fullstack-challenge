@@ -66,7 +66,7 @@ async def list_store_recommendations(
     filters = RecommendationFilters(
         item_number=item_number,
         name=_normalized_text_filter(name),
-        category=_normalized_text_filter(category),
+        category=_normalized_category_filter(category),
         is_bio=is_bio,
         inventory_quantity_min=inventory_quantity_min,
         inventory_quantity_max=inventory_quantity_max,
@@ -138,6 +138,13 @@ def _normalized_text_filter(value: str | None) -> str | None:
 
     normalized = value.strip()
     return normalized or None
+
+
+def _normalized_category_filter(value: str | None) -> str | None:
+    normalized = _normalized_text_filter(value)
+    if normalized is None:
+        return None
+    return normalized.lower()
 
 
 def _validate_range(

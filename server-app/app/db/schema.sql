@@ -65,3 +65,6 @@ CREATE INDEX IF NOT EXISTS idx_orderable_items_store_ordering_day
 
 CREATE INDEX IF NOT EXISTS idx_order_recommendations_store_ordering_day
     ON order_recommendations (store_id, ordering_day);
+
+CREATE INDEX IF NOT EXISTS idx_order_recommendations_store_day_item
+    ON order_recommendations (store_id, ordering_day, item_number);

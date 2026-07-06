@@ -36,7 +36,7 @@ def test_recommendations_return_joined_first_page_and_require_ordering_day(
             {
                 "item_number": 1001,
                 "name": "Apple",
-                "category": "Fruits",
+                "category": "fruits",
                 "is_bio": False,
                 "inventory_quantity": 4.0,
                 "recommended_quantity": 3,
@@ -45,7 +45,7 @@ def test_recommendations_return_joined_first_page_and_require_ordering_day(
             {
                 "item_number": 1002,
                 "name": "Carrot",
-                "category": "Vegetables",
+                "category": "vegetables",
                 "is_bio": True,
                 "inventory_quantity": 8.0,
                 "recommended_quantity": 5,
@@ -106,7 +106,7 @@ def test_recommendations_use_stable_page_tokens(tmp_path, monkeypatch) -> None:
             {
                 "item_number": 1003,
                 "name": "Milk",
-                "category": "Dairy",
+                "category": "dairy",
                 "is_bio": False,
                 "inventory_quantity": 2.0,
                 "recommended_quantity": 1,
@@ -139,7 +139,7 @@ def test_recommendations_support_declared_filters(tmp_path, monkeypatch) -> None
         )
         category_response = _recommendations(
             client,
-            category="Vegetables",
+            category=" Vegetables ",
             limit=10,
         )
         bio_response = _recommendations(client, is_bio=False, limit=10)
@@ -262,9 +262,9 @@ def test_recommendation_categories_are_store_scoped(
     assert allowed_response.status_code == 200
     assert allowed_response.json() == {
         "categories": [
-            {"category": "Dairy"},
-            {"category": "Fruits"},
-            {"category": "Vegetables"},
+            {"category": "dairy"},
+            {"category": "fruits"},
+            {"category": "vegetables"},
         ]
     }
     assert denied_response.status_code == 403
@@ -272,7 +272,7 @@ def test_recommendation_categories_are_store_scoped(
         "detail": "Store is not visible to the current principal"
     }
     assert admin_response.status_code == 200
-    assert admin_response.json() == {"categories": [{"category": "Fruits"}]}
+    assert admin_response.json() == {"categories": [{"category": "fruits"}]}
     assert missing_token_response.status_code == 401
     assert missing_token_response.json() == {"detail": "Missing bearer token"}
     assert invalid_token_response.status_code == 401
