@@ -35,6 +35,7 @@ void main() {
     expect(find.text('Milk'), findsNothing);
     expect(find.text('Load more'), findsNothing);
     expect(recommendationsApi.pageTokens, [null]);
+    expect(recommendationsApi.calls.single.limit, 20);
 
     await tester.drag(_recommendationScrollable(), const Offset(0, -1600));
     await tester.pumpAndSettle();
@@ -52,6 +53,7 @@ void main() {
     );
     expect(find.text('No more items'), findsOneWidget);
     expect(recommendationsApi.pageTokens, [null, 'page-2']);
+    expect(recommendationsApi.calls.map((call) => call.limit), [20, 20]);
   });
 
   testWidgets('keeps loaded rows when incremental loading fails', (
@@ -414,6 +416,7 @@ class _FakeRecommendationsApi extends RecommendationsApi {
   }) async {
     calls.add(
       _RecommendationCall(
+        limit: limit,
         pageToken: pageToken,
         name: name,
         category: category,
@@ -453,6 +456,7 @@ class _FakeRecommendationsApi extends RecommendationsApi {
 
 class _RecommendationCall {
   const _RecommendationCall({
+    required this.limit,
     required this.pageToken,
     required this.name,
     required this.category,
@@ -461,6 +465,7 @@ class _RecommendationCall {
     required this.recommendedQuantityMax,
   });
 
+  final int? limit;
   final String? pageToken;
   final String? name;
   final String? category;

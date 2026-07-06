@@ -28,18 +28,14 @@ part 'auth/oauth.dart';
 part 'auth/http_basic_auth.dart';
 part 'auth/http_bearer_auth.dart';
 
-part 'api/admin_api.dart';
 part 'api/health_api.dart';
 part 'api/recommendations_api.dart';
 part 'api/stores_api.dart';
 
 part 'model/category_list_response.dart';
 part 'model/category_option.dart';
-part 'model/entity_ingestion_result.dart';
 part 'model/error_response.dart';
 part 'model/health_response.dart';
-part 'model/ingestion_response.dart';
-part 'model/readiness_response.dart';
 part 'model/recommendation_page.dart';
 part 'model/recommendation_row.dart';
 part 'model/store.dart';

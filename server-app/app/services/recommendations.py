@@ -20,7 +20,7 @@ from app.generated.models import (
     RecommendationRow,
 )
 
-DEFAULT_RECOMMENDATION_LIMIT = 50
+DEFAULT_RECOMMENDATION_LIMIT = 20
 MAX_RECOMMENDATION_LIMIT = 200
 
 

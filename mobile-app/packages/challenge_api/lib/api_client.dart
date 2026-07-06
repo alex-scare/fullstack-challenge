@@ -187,16 +187,10 @@ class ApiClient {
           return CategoryListResponse.fromJson(value);
         case 'CategoryOption':
           return CategoryOption.fromJson(value);
-        case 'EntityIngestionResult':
-          return EntityIngestionResult.fromJson(value);
         case 'ErrorResponse':
           return ErrorResponse.fromJson(value);
         case 'HealthResponse':
           return HealthResponse.fromJson(value);
-        case 'IngestionResponse':
-          return IngestionResponse.fromJson(value);
-        case 'ReadinessResponse':
-          return ReadinessResponse.fromJson(value);
         case 'RecommendationPage':
           return RecommendationPage.fromJson(value);
         case 'RecommendationRow':

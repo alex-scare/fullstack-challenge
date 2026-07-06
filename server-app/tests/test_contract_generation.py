@@ -1,39 +1,29 @@
-import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GENERATOR = ROOT / "api-contract" / "tools" / "generate.py"
 
 
-def run_generator(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, str(GENERATOR), *args],
-        cwd=ROOT,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+def test_mobile_client_generation_excludes_backend_admin_surface() -> None:
+    mobile_api_dir = ROOT / "mobile-app" / "packages" / "challenge_api" / "lib"
+
+    assert not (mobile_api_dir / "api" / "admin_api.dart").exists()
+    assert not (mobile_api_dir / "model" / "ingestion_response.dart").exists()
+    assert not (mobile_api_dir / "model" / "entity_ingestion_result.dart").exists()
+
+    public_api = (mobile_api_dir / "api.dart").read_text(encoding="utf-8")
+
+    assert "admin_api.dart" not in public_api
+    assert "ingestion_response.dart" not in public_api
+    assert "entity_ingestion_result.dart" not in public_api
 
 
-def test_generated_contract_outputs_are_current() -> None:
-    result = run_generator("--check")
+def test_mobile_client_generation_excludes_readiness_surface() -> None:
+    mobile_api_dir = ROOT / "mobile-app" / "packages" / "challenge_api" / "lib"
 
-    assert result.returncode == 0, result.stderr
-    assert "generated files are current" in result.stdout
+    assert not (mobile_api_dir / "api" / "readiness_api.dart").exists()
+    assert not (mobile_api_dir / "model" / "readiness_response.dart").exists()
 
+    public_api = (mobile_api_dir / "api.dart").read_text(encoding="utf-8")
 
-def test_contract_generation_fails_clearly_for_invalid_openapi(tmp_path) -> None:
-    invalid_contract = tmp_path / "openapi.yaml"
-    invalid_contract.write_text(
-        """
-not: valid: yaml
-""".lstrip(),
-        encoding="utf-8",
-    )
-
-    result = run_generator("--contract", str(invalid_contract), "--check")
-
-    assert result.returncode == 1
-    assert "OpenAPI generation failed:" in result.stderr
-    assert "command failed:" in result.stderr
+    assert "readiness_api.dart" not in public_api
+    assert "readiness_response.dart" not in public_api

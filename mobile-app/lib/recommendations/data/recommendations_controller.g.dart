@@ -128,7 +128,7 @@ final class RecommendationPageLimitProvider
 }
 
 String _$recommendationPageLimitHash() =>
-    r'4d05155244efd3cf1dff097fdd53ce3378a3fa04';
+    r'd2d89691442f1b5f0e9b479c80bcadd699aff26d';
 
 @ProviderFor(SelectedStoreId)
 final selectedStoreIdProvider = SelectedStoreIdProvider._();
@@ -317,7 +317,7 @@ final class RecommendationListProvider
 }
 
 String _$recommendationListHash() =>
-    r'37d47f64a33b8a7d8f37552ccd9e095475c00452';
+    r'7d6f3d174a1de9324d653db6e7a1fa334b699521';
 
 abstract class _$RecommendationList
     extends $AsyncNotifier<RecommendationListState> {

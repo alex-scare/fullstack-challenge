@@ -33,7 +33,7 @@ Future<List<String>> recommendationCategories(Ref ref) async {
 }
 
 @Riverpod(keepAlive: true)
-int recommendationPageLimit(Ref ref) => 50;
+int recommendationPageLimit(Ref ref) => 20;
 
 @freezed
 abstract class RecommendationFilterState with _$RecommendationFilterState {
